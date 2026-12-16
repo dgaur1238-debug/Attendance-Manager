@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14213d">
+<meta name="description" content="Free offline class attendance manager with subject-wise records and reports.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Class Attendance Manager Pro</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--green:#15803d;--red:#dc2626;--bg:#f3f6fb;--line:#dce3ee;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#172033}
+header{background:var(--navy);color:white;padding:22px 16px;text-align:center}header h1{margin:0 0 6px;font-size:25px}header p{margin:0;color:#dbeafe;font-size:13px}
+nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;background:#fff;padding:10px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{background:#e8eef8;color:#172033}nav button.active{background:var(--blue);color:#fff}
+main{max-width:1100px;margin:20px auto;padding:0 14px}.tab{display:none}.tab.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #14213d0b}
+h2{font-size:18px;margin:0 0 14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:150px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+button{border:0;border-radius:8px;padding:11px 14px;font-weight:bold;cursor:pointer;font-size:14px;background:var(--blue);color:white}
+button.secondary{background:#e8eef8;color:#172033}button.danger{background:#fee2e2;color:#991b1b}button.green{background:var(--green);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}.hint,.small{font-size:12px;color:var(--muted);margin-top:8px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pill{background:#eaf1ff;color:#1e40af;padding:7px 10px;border-radius:20px;font-size:13px;display:flex;gap:8px;align-items:center}.pill button{padding:2px 6px;background:transparent;color:#991b1b}
+table{width:100%;border-collapse:collapse;margin-top:14px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{background:#f8fafc}
+.status{font-weight:bold}.present{color:var(--green)}.absent{color:var(--red)}.pending{color:var(--muted)}
+.actions,.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.actions button{padding:8px 11px}
+.empty{text-align:center;padding:24px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px}.stat b{font-size:25px;display:block;margin-top:6px}.stat span{font-size:12px;color:var(--muted)}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px;border-radius:9px;font-size:13px;line-height:1.5}
+.report-box{overflow-x:auto}.bar{height:9px;background:#e2e8f0;border-radius:8px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;background:#16a34a}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:21px}.card{padding:14px}th,td{padding:8px 5px;font-size:12px}.actions button{font-size:12px;padding:7px}}
+@media print{header,nav,.no-print{display:none!important}body{background:#fff}.tab{display:none!important}#reports{display:block!important}.card{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<header><h1>Class Attendance Manager Pro</h1><p>Subject-wise attendance • Reports • Excel export • Backup & restore</p></header>
+<nav>
+<button class="active" data-tab="dashboard">Dashboard</button>
+<button data-tab="setup">Subjects & Students</button>
+<button data-tab="attendance">Mark Attendance</button>
+<button data-tab="reports">Reports</button>
+<button data-tab="backup">Backup & Restore</button>
+</nav>
+<main>
+<section id="dashboard" class="tab active">
+ <div class="card"><h2>Dashboard</h2><div class="stats">
+  <div class="stat"><span>Total Students</span><b id="statStudents">0</b></div>
+  <div class="stat"><span>Total Subjects</span><b id="statSubjects">0</b></div>
+  <div class="stat"><span>Attendance Entries</span><b id="statEntries">0</b></div>
+  <div class="stat"><span>Overall Attendance</span><b id="statPercent">—</b></div>
+ </div><p class="hint">Overall percentage is calculated from all marked Present/Absent entries. Not-marked students are excluded.</p></div>
+ <div class="card"><h2>Recent Attendance</h2><div id="recentArea" class="empty">No attendance saved yet.</div></div>
+</section>
+
+<section id="setup" class="tab">
+ <div class="card"><h2>Add Subjects</h2><div class="row"><div class="field"><label>Subject name</label><input id="subjectName" placeholder="e.g. Human Anatomy"></div><button onclick="addSubject()">+ Add Subject</button></div><div id="subjectList" class="pills"></div></div>
+ <div class="card"><h2>Add Students</h2><div class="row">
+  <div class="field"><label>Roll number</label><input id="rollNo" placeholder="e.g. 102"></div>
+  <div class="field"><label>Student name</label><input id="studentName" placeholder="e.g. Rahul Kumar"></div>
+  <button onclick="addStudent()">+ Add Student</button></div>
+  <p class="hint">Roll numbers must be unique. Students added here appear in every subject.</p><div id="studentTable"></div>
+ </div>
+</section>
+
+<section id="attendance" class="tab">
+ <div class="card"><h2>Mark / Edit Attendance</h2><div class="row">
+  <div class="field"><label>Subject</label><select id="subjectSelect" onchange="renderAttendance()"></select></div>
+  <div class="field"><label>Date</label><input type="date" id="attendanceDate" onchange="renderAttendance()"></div>
+ </div>
+ <div class="toolbar no-print">
+  <button class="green" onclick="markAll('Present')">Mark All Present</button>
+  <button class="danger" onclick="markAll('Absent')">Mark All Absent</button>
+  <button class="secondary" onclick="clearMarks()">Clear This Date</button>
+  <button onclick="saveAttendance()">Save Attendance</button>
+ </div>
+ <div id="attendanceArea" class="empty">Add students and a subject to start.</div><div id="attendanceSummary" class="small"></div>
+ </div>
+</section>
+
+<section id="reports" class="tab">
+ <div class="card"><h2>Monthly Attendance Report</h2><div class="row">
+  <div class="field"><label>Month</label><input id="reportMonth" type="month"></div>
+  <div class="field"><label>Subject</label><select id="reportSubject"></select></div>
+  <button onclick="buildMonthlyReport()">Generate Report</button>
+  <button class="secondary" onclick="printReport()">Print</button>
+  <button onclick="downloadMonthlyExcel()">Download Excel</button>
+ </div><div id="monthlyArea" class="report-box empty">Choose a month and subject, then generate the report.</div></div>
+ <div class="card"><h2>Daily Class Attendance Report</h2><div class="row">
+  <div class="field"><label>Date</label><input id="dailyReportDate" type="date"></div>
+  <div class="field"><label>Subject / Class</label><select id="dailyReportSubject"></select></div>
+  <button onclick="buildDailyReport()">Generate Daily Report</button>
+  <button onclick="downloadDailyExcel()">Download Excel</button>
+ </div><div id="dailyArea" class="report-box empty">Choose a date and subject, then generate the daily class report.</div></div>
+ <div class="card"><h2>Individual Student Report</h2><div class="row">
+  <div class="field"><label>Student</label><select id="individualStudent"></select></div>
+  <div class="field"><label>Subject</label><select id="individualSubject"></select></div>
+  <div class="field"><label>From date</label><input type="date" id="fromDate"></div>
+  <div class="field"><label>To date</label><input type="date" id="toDate"></div>
+  <button onclick="buildIndividualReport()">Show Report</button>
+  <button class="secondary" onclick="downloadIndividualExcel()">Download Excel</button>
+ </div><div id="individualArea" class="report-box empty">Select a student and subject to view their attendance history.</div></div>
+</section>
+
+<section id="backup" class="tab">
+ <div class="card"><h2>Backup your data</h2><p>Download a JSON backup containing subjects, students and all saved attendance records. Keep this file safe.</p><button onclick="exportBackup()">Download Backup</button></div>
+ <div class="card"><h2>Restore from backup</h2><p>Select a backup JSON file previously downloaded from this app. Restoring will replace the data currently stored in this browser.</p>
+  <div class="row"><div class="field"><label>Choose backup file</label><input id="backupFile" type="file" accept=".json,application/json"></div><button class="green" onclick="restoreBackup()">Restore Backup</button></div>
+ </div>
+ <div class="notice">Your records are stored only in this browser on this device. Download backups regularly, especially before clearing browser data, changing devices, or reinstalling the browser. No account or paid service is required.</div>
+</section>
+</main>
+<script>
+const KEY='classAttendanceManager_pro_v2';
+const blank=()=>({subjects:[],students:[],records:{}});
+let db;try{db=JSON.parse(localStorage.getItem(KEY)||'null')||blank();}catch(e){db=blank();}
+const $=id=>document.getElementById(id);
+const today=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+$('attendanceDate').value=today();$('dailyReportDate').value=today();$('reportMonth').value=today().slice(0,7);$('fromDate').value='';$('toDate').value=today();
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function options(id,items,old,label){let el=$(id),v=old??el.value;el.innerHTML='<option value="">'+label+'</option>'+items.map(x=>'<option value="'+esc(x.value)+'">'+esc(x.label)+'</option>').join('');if(items.some(x=>x.value===v))el.value=v;}
+function subjectOptions(){let ids=['subjectSelect','reportSubject','dailyReportSubject','individualSubject'];let old={};ids.forEach(id=>old[id]=$(id).value);ids.forEach(id=>options(id,db.subjects.map(s=>({value:s,label:s})),old[id],'Choose subject'));}
+function studentOptions(){let old=$('individualStudent').value;options('individualStudent',db.students.map(s=>({value:s.roll,label:s.roll+' — '+s.name})),old,'Choose student');}
+function addSubject(){let n=$('subjectName').value.trim();if(!n)return alert('Enter a subject name.');if(db.subjects.some(s=>s.toLowerCase()===n.toLowerCase()))return alert('Subject already exists.');db.subjects.push(n);persist();$('subjectName').value='';renderAll();}
+function deleteSubject(n){if(!confirm('Delete '+n+' and all its attendance records?'))return;db.subjects=db.subjects.filter(s=>s!==n);Object.keys(db.records).forEach(k=>{if(k.startsWith(n+'|'))delete db.records[k]});persist();renderAll();}
+function addStudent(){let roll=$('rollNo').value.trim(),name=$('studentName').value.trim();if(!roll||!name)return alert('Enter roll number and student name.');if(db.students.some(s=>s.roll.toLowerCase()===roll.toLowerCase()))return alert('Roll number already exists.');db.students.push({roll,name});db.students.sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true}));persist();$('rollNo').value='';$('studentName').value='';renderAll();}
+function deleteStudent(r){if(!confirm('Delete student '+r+' from the class and attendance records?'))return;db.students=db.students.filter(s=>s.roll!==r);Object.values(db.records).forEach(m=>delete m[r]);persist();renderAll();}
+function key(){return $('subjectSelect').value+'|'+$('attendanceDate').value}
+function marks(){return db.records[key()]||{}}
+function setMark(r,s){if(!db.records[key()])db.records[key()]={};db.records[key()][r]=s;persist();renderAttendance();}
+function markAll(s){if(!$('subjectSelect').value)return alert('Choose a subject.');if(!db.students.length)return alert('Add students first.');db.records[key()]={};db.students.forEach(x=>db.records[key()][x.roll]=s);persist();renderAttendance();}
+function clearMarks(){if(!db.records[key()])return;if(!confirm('Clear attendance for this subject and date?'))return;delete db.records[key()];persist();renderAttendance();}
+function saveAttendance(){if(!$('subjectSelect').value||!$('attendanceDate').value)return alert('Choose subject and date.');if(!db.students.length)return alert('Add students first.');let m=marks(),n=db.students.filter(s=>!m[s.roll]).length;if(n&&!confirm(n+' student(s) are not marked. Save anyway?'))return;persist();alert('Attendance saved.');renderAll();}
+function renderAttendance(){
+ let sub=$('subjectSelect').value;
+ if(!sub){$('attendanceArea').innerHTML='Select a subject.';$('attendanceSummary').textContent='';return;}
+ if(!db.students.length){$('attendanceArea').innerHTML='Add students first.';$('attendanceSummary').textContent='';return;}
+ let m=marks();
+ $('attendanceArea').innerHTML='<table><thead><tr><th>Roll No.</th><th>Student Name</th><th>Status</th><th>Mark / Edit</th></tr></thead><tbody>'+db.students.map(s=>{
+  let st=m[s.roll]||'Not marked';
+  return '<tr><td>'+esc(s.roll)+'</td><td>'+esc(s.name)+'</td><td class="status '+(st==='Present'?'present':st==='Absent'?'absent':'pending')+'">'+st+'</td><td><div class="actions"><button class="green" data-roll="'+esc(s.roll)+'" data-status="Present">Present</button><button class="danger" data-roll="'+esc(s.roll)+'" data-status="Absent">Absent</button></div></td></tr>';
+ }).join('')+'</tbody></table>';
+ $('attendanceArea').querySelectorAll('button[data-roll]').forEach(b=>b.addEventListener('click',()=>setMark(b.dataset.roll,b.dataset.status)));
+ let p=db.students.filter(s=>m[s.roll]==='Present').length,a=db.students.filter(s=>m[s.roll]==='Absent').length;
+ $('attendanceSummary').textContent='Present: '+p+' | Absent: '+a+' | Not marked: '+(db.students.length-p-a);
+}
+function allRecords(){let arr=[];Object.entries(db.records).forEach(([k,m])=>{let i=k.lastIndexOf('|'),sub=k.slice(0,i),date=k.slice(i+1);Object.entries(m).forEach(([roll,status])=>arr.push({subject:sub,date,roll,status}))});return arr;}
+function renderDashboard(){let r=allRecords(),p=r.filter(x=>x.status==='Present').length,a=r.filter(x=>x.status==='Absent').length;$('statStudents').textContent=db.students.length;$('statSubjects').textContent=db.subjects.length;$('statEntries').textContent=r.length;$('statPercent').textContent=(p+a)?(100*p/(p+a)).toFixed(1)+'%':'—';let recent=[...new Set(r.map(x=>x.date))].sort().reverse().slice(0,5);$('recentArea').innerHTML=recent.length?'<table><thead><tr><th>Date</th><th>Subject</th><th>Present</th><th>Absent</th></tr></thead><tbody>'+recent.flatMap(d=>db.subjects.filter(s=>db.records[s+'|'+d]).map(s=>{let m=db.records[s+'|'+d];return '<tr><td>'+d+'</td><td>'+esc(s)+'</td><td class="present">'+Object.values(m).filter(x=>x==='Present').length+'</td><td class="absent">'+Object.values(m).filter(x=>x==='Absent').length+'</td></tr>'})).join('')+'</tbody></table>':'<div class="empty">No attendance saved yet.</div>';}
+function renderSetup(){ $('subjectList').innerHTML=db.subjects.length?db.subjects.map(s=>'<span class="pill">'+esc(s)+' <button onclick="deleteSubject('+JSON.stringify(s)+')">×</button></span>').join(''):'<span class="small">No subjects added.</span>'; $('studentTable').innerHTML=db.students.length?'<table><thead><tr><th>Roll No.</th><th>Student Name</th><th>Action</th></tr></thead><tbody>'+db.students.map(s=>'<tr><td>'+esc(s.roll)+'</td><td>'+esc(s.name)+'</td><td><button class="danger" onclick="deleteStudent('+JSON.stringify(s.roll)+')">Delete</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">No students added.</div>';}
+function renderAll(){renderSetup();subjectOptions();studentOptions();renderAttendance();renderDashboard();}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));}));
+function csvDownload(filename,rows){let csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
+function xmlDownload(filename,rows){let xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#14213D" ss:Pattern="Solid"/></Style><Style ss:ID="p"><Font ss:Color="#15803D" ss:Bold="1"/></Style><Style ss:ID="a"><Font ss:Color="#DC2626" ss:Bold="1"/></Style></Styles><Worksheet ss:Name="Attendance"><Table>';rows.forEach((r,i)=>{xml+='<Row>';r.forEach(v=>{let style=i===0?' ss:StyleID="h"':(v==='Present'?' ss:StyleID="p"':v==='Absent'?' ss:StyleID="a"':'');xml+='<Cell'+style+'><Data ss:Type="String">'+esc(v??'')+'</Data></Cell>'});xml+='</Row>'});xml+='</Table></Worksheet></Workbook>';let blob=new Blob([xml],{type:'application/vnd.ms-excel'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
+let monthlyRows=[],dailyRows=[],individualRows=[];
+function buildMonthlyReport(){let month=$('reportMonth').value,sub=$('reportSubject').value;if(!month||!sub)return alert('Choose month and subject.');let dates=[...new Set(Object.keys(db.records).filter(k=>k.startsWith(sub+'|')&&k.slice(sub.length+1).startsWith(month)).map(k=>k.slice(sub.length+1)))].sort();let rows=[['Roll Number','Student Name','Present','Absent','Total Marked','Attendance %']];db.students.forEach(s=>{let p=0,a=0;dates.forEach(d=>{let st=(db.records[sub+'|'+d]||{})[s.roll];if(st==='Present')p++;if(st==='Absent')a++});let t=p+a;rows.push([s.roll,s.name,p,a,t,t?(100*p/t).toFixed(1)+'%':'—'])});monthlyRows=[['Monthly Attendance Report'],['Subject',sub],['Month',month],[],...rows];$('monthlyArea').innerHTML='<table><thead><tr>'+rows[0].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(1).map(r=>'<tr>'+r.map((x,i)=>'<td>'+(i===5&&x!=='—'?'<div>'+x+'</div><div class="bar"><i style="width:'+parseFloat(x)+'%"></i></div>':x)+'</td>').join('')+'</tr>').join('')+'</tbody></table><p class="small">Attendance is calculated only from dates where the student was marked Present or Absent.</p>'; }
+function downloadMonthlyExcel(){if(!monthlyRows.length)return alert('Generate the monthly report first.');xmlDownload('Monthly_Attendance_'+$('reportMonth').value+'.xls',monthlyRows);}
+function buildDailyReport(){let date=$('dailyReportDate').value,sub=$('dailyReportSubject').value;if(!date||!sub)return alert('Choose date and subject.');let m=db.records[sub+'|'+date]||{},p=0,a=0,n=0;let rows=[['Roll Number','Student Name','Attendance Status']];db.students.forEach(st=>{let status=m[st.roll]||'Not Marked';if(status==='Present')p++;else if(status==='Absent')a++;else n++;rows.push([st.roll,st.name,status]);});dailyRows=[['Daily Class Attendance Report'],['Subject',sub],['Date',date],['Present',p],['Absent',a],['Not Marked',n],['Total Students',db.students.length],[],...rows];$('dailyArea').innerHTML='<p><b>Subject:</b> '+esc(sub)+' &nbsp; <b>Date:</b> '+esc(date)+'</p><p>Present: <b class="present">'+p+'</b> &nbsp; Absent: <b class="absent">'+a+'</b> &nbsp; Not marked: <b>'+n+'</b> &nbsp; Total students: <b>'+db.students.length+'</b></p><table><thead><tr>'+rows[0].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.slice(1).map(r=>'<tr>'+r.map((x,i)=>'<td class="'+(i===2?(x==='Present'?'present':x==='Absent'?'absent':'pending'):'')+'">'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'; }
+function downloadDailyExcel(){if(!dailyRows.length)return alert('Generate the daily report first.');xmlDownload('Daily_Attendance_'+$('dailyReportDate').value+'.xls',dailyRows);}
+function buildIndividualReport(){let roll=$('individualStudent').value,sub=$('individualSubject').value,from=$('fromDate').value,to=$('toDate').value;if(!roll||!sub)return alert('Choose student and subject.');let s=db.students.find(x=>x.roll===roll),entries=allRecords().filter(x=>x.roll===roll&&x.subject===sub&&(!from||x.date>=from)&&(!to||x.date<=to)).sort((a,b)=>a.date.localeCompare(b.date));let p=entries.filter(x=>x.status==='Present').length,a=entries.filter(x=>x.status==='Absent').length,t=p+a;individualRows=[['Individual Attendance Report'],['Roll Number',roll],['Student Name',s?.name||''],['Subject',sub],[],['Date','Status'],...entries.map(x=>[x.date,x.status]),[],['Present',p],['Absent',a],['Total Marked',t],['Attendance %',t?(100*p/t).toFixed(1)+'%':'—']];$('individualArea').innerHTML='<p><b>'+esc(s?.name||'')+'</b> ('+esc(roll)+') — '+esc(sub)+'</p><p>Present: <b class="present">'+p+'</b> &nbsp; Absent: <b class="absent">'+a+'</b> &nbsp; Attendance: <b>'+(t?(100*p/t).toFixed(1)+'%':'—')+'</b></p>'+(entries.length?'<table><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>'+entries.map(x=>'<tr><td>'+x.date+'</td><td class="'+(x.status==='Present'?'present':'absent')+'">'+x.status+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No marked attendance found in this date range.</div>');}
+function downloadIndividualExcel(){if(!individualRows.length)return alert('Generate the individual report first.');xmlDownload('Student_Attendance_'+$('individualStudent').value+'.xls',individualRows);}
+function printReport(){if(!$('monthlyArea').innerHTML.trim()&&!$('individualArea').innerHTML.trim())return;window.print();}
+function exportBackup(){let blob=new Blob([JSON.stringify({app:'Class Attendance Manager Pro',version:2,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Attendance_Backup_'+today()+'.json';a.click();URL.revokeObjectURL(url);}
+function restoreBackup(){let f=$('backupFile').files[0];if(!f)return alert('Choose a JSON backup file first.');if(!confirm('This will replace all attendance data currently stored in this browser. Continue?'))return;let reader=new FileReader();reader.onload=()=>{try{let x=JSON.parse(reader.result),d=x.data||x;if(!Array.isArray(d.subjects)||!Array.isArray(d.students)||typeof d.records!=='object')throw Error();db=d;persist();renderAll();alert('Backup restored successfully.');}catch(e){alert('This backup file is invalid or not supported.');}};reader.readAsText(f);}
+renderAll();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.log("Offline setup unavailable:", err)));
+}
+</script>
+</body></html>
